@@ -24,7 +24,7 @@ Then *Settings > Devices & services > Add integration > HottoH*, and choose wher
 - **In Home Assistant**: enter the address of the stove (port 5001; give it a fixed address in
   your router). The integration downloads hottoh_api from GitHub, checks its SHA-256 and runs it
   with Home Assistant. 64-bit Linux only (amd64, arm64). Its files are in `<config>/hottoh/`.
-- **On another computer**: enter the address of a hottoh_api **2.3.0 or later** that you run
+- **On another computer**: enter the address of a hottoh_api **2.3.0 or later** (2.4.0 for set point limits, AUTO fan mode and alarm labels) that you run
   yourself (HTTP port 3000 by default).
 
 The Wi-Fi module accepts **a single client**: one hottoh_api per stove, and AppFire in cloud mode

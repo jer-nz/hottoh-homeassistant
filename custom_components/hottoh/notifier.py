@@ -52,6 +52,7 @@ ALARM_LABELS: dict[str, dict[str, str]] = {
         "ignition_failed": "échec d'allumage",
         "no_pellet": "plus de granulés",
         "cover_open": "porte ou trappe ouverte",
+        "pressure_switch": "pressostat (tirage insuffisant : couvercle du réservoir, porte, conduit)",
         "unknown": "alarme inconnue",
     },
     "en": {
@@ -61,6 +62,7 @@ ALARM_LABELS: dict[str, dict[str, str]] = {
         "ignition_failed": "ignition failed",
         "no_pellet": "no pellets",
         "cover_open": "door or cover open",
+        "pressure_switch": "pressure switch (not enough draught: hopper lid, door, flue)",
         "unknown": "unknown alarm",
     },
 }

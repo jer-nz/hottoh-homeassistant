@@ -24,6 +24,7 @@ from custom_components.hottoh.embedded import (
     EmbeddedError,
     _install,
     read_features,
+    read_thermostat,
     render_config,
 )
 
@@ -42,6 +43,24 @@ def test_config_keeps_features(tmp_path: Path) -> None:
         render_config("192.168.1.60", 5001, 4000, None, tmp_path / "logs", features)
     )
     assert read_features(path)["wifi_scan"] is True
+
+
+def test_config_keeps_thermostat_limits(tmp_path: Path) -> None:
+    """Set point limits and new fan features changed from the web interface survive."""
+    path = tmp_path / "config.ini"
+    assert read_thermostat(path) == {}
+    features = {**DEFAULT_FEATURES, "fan_auto": True}
+    path.write_text(
+        render_config(
+            "stove", 5001, 4000, None, tmp_path, features, {"set_point_max": 24.5}
+        )
+    )
+    assert read_features(path)["fan_auto"] is True
+    assert read_thermostat(path) == {"set_point_max": 24.5}
+    assert "set_point_max = 24.5" in path.read_text()
+    # without limits: an empty section, hottoh_api uses the stove range
+    text = render_config("stove", 5001, 4000, None, tmp_path, DEFAULT_FEATURES)
+    assert text.endswith("[thermostat]\n")
 
 
 def test_config_web_on_network(tmp_path: Path) -> None:

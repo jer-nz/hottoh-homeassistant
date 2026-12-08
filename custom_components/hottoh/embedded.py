@@ -60,6 +60,8 @@ DEFAULT_FEATURES: dict[str, bool] = {
     "wifi_scan": False,
     "cloud_read": True,
     "firmware_update_check": True,
+    "fan_auto": False,
+    "fan_speed_from_one": False,
 }
 
 ARCHITECTURES = {
@@ -186,6 +188,30 @@ def read_features(path: Path) -> dict[str, bool]:
     return features
 
 
+THERMOSTAT_KEYS = ("set_point_min", "set_point_max")
+
+
+def read_thermostat(path: Path) -> dict[str, float]:
+    """Set point limits of an existing config.ini (changed from the web interface)."""
+    limits: dict[str, float] = {}
+    if not path.is_file():
+        return limits
+    parser = configparser.ConfigParser(inline_comment_prefixes=("#", ";"))
+    try:
+        parser.read(path, encoding="utf-8")
+    except configparser.Error as err:
+        _LOGGER.warning("Ignoring the set point limits of %s: %s", path, err)
+        return limits
+    if parser.has_section("thermostat"):
+        for name in THERMOSTAT_KEYS:
+            if parser.has_option("thermostat", name):
+                try:
+                    limits[name] = parser.getfloat("thermostat", name)
+                except ValueError:
+                    continue
+    return limits
+
+
 def render_config(
     stove_host: str,
     stove_port: int,
@@ -193,11 +219,13 @@ def render_config(
     web_lan_port: int | None,
     log_directory: Path,
     features: dict[str, bool],
+    thermostat: dict[str, float] | None = None,
 ) -> str:
     """config.ini of an embedded hottoh_api."""
     lines = [
         "# Written by the HottoH integration of Home Assistant at each start: change the",
-        "# integration options instead. [features] is kept (changed from the web interface).",
+        "# integration options instead. [features] and [thermostat] are kept (changed from",
+        "# the web interface).",
         "[stove]",
         f"ip = {stove_host}",
         f"port = {stove_port}",
@@ -228,6 +256,12 @@ def render_config(
         "[features]",
     ]
     lines += [f"{name} = {str(value).lower()}" for name, value in features.items()]
+    lines += ["", "[thermostat]"]
+    lines += [
+        f"{name} = {value:g}"
+        for name, value in (thermostat or {}).items()
+        if name in THERMOSTAT_KEYS
+    ]
     return "\n".join(lines) + "\n"
 
 
@@ -294,6 +328,7 @@ class EmbeddedBridge:
                 self.web_lan_port,
                 self.log_directory,
                 read_features(path),
+                read_thermostat(path),
             ),
             encoding="utf-8",
         )

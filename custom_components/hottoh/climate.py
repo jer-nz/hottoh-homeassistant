@@ -198,19 +198,31 @@ class HottohClimate(HottohEntity, ClimateEntity, RestoreEntity):
             return self._target
         return self.dat0.get("index_ambient_t1_set")
 
+    def _stove_range(self) -> tuple[float, float]:
+        """Range of the stove set point: the stove one narrowed by the hottoh_api limits."""
+        return self.coordinator.data.set_point_range(
+            float(self.dat0.get("index_ambient_t1_set_min", EXTERNAL_MIN_TEMP)),
+            float(self.dat0.get("index_ambient_t1_set_max", EXTERNAL_MAX_TEMP)),
+        )
+
+    def _target_range(self) -> tuple[float, float]:
+        """Range of the target: the stove set point, or with an external sensor the target of
+        Home Assistant (5 to 35 °C), both narrowed by the hottoh_api limits."""
+        if self._external:
+            return self.coordinator.data.set_point_range(
+                EXTERNAL_MIN_TEMP, EXTERNAL_MAX_TEMP
+            )
+        return self._stove_range()
+
     @property
     def min_temp(self) -> float:
         """Lowest target."""
-        if self._external:
-            return EXTERNAL_MIN_TEMP
-        return float(self.dat0.get("index_ambient_t1_set_min", EXTERNAL_MIN_TEMP))
+        return self._target_range()[0]
 
     @property
     def max_temp(self) -> float:
         """Highest target."""
-        if self._external:
-            return EXTERNAL_MAX_TEMP
-        return float(self.dat0.get("index_ambient_t1_set_max", EXTERNAL_MAX_TEMP))
+        return self._target_range()[1]
 
     @property
     def hvac_mode(self) -> HVACMode:
@@ -358,7 +370,8 @@ class HottohClimate(HottohEntity, ClimateEntity, RestoreEntity):
         else:
             target = value
             self._force_setpoint = True
-        target = round(min(max(target, EXTERNAL_MIN_TEMP), EXTERNAL_MAX_TEMP), 1)
+        low, high = self._target_range()
+        target = round(min(max(target, low), high), 1)
         _LOGGER.info(
             "%s: stove set point changed on the stove (%s -> %s), target %s -> %s",
             self.entity_id,
@@ -449,8 +462,7 @@ class HottohClimate(HottohEntity, ClimateEntity, RestoreEntity):
                         self._target,
                         self._room_temp,
                         float(dat0.get("index_ambient_t1", self._room_temp)),
-                        float(dat0.get("index_ambient_t1_set_min", EXTERNAL_MIN_TEMP)),
-                        float(dat0.get("index_ambient_t1_set_max", EXTERNAL_MAX_TEMP)),
+                        *self._stove_range(),
                     ),
                     dat0,
                     now,
@@ -465,10 +477,8 @@ class HottohClimate(HottohEntity, ClimateEntity, RestoreEntity):
             return
 
         # on/off: the stove runs flat out on its own set point, Home Assistant switches it
-        setpoint = min(
-            max(self._onoff_setpoint, float(dat0.get("index_ambient_t1_set_min", 5))),
-            float(dat0.get("index_ambient_t1_set_max", EXTERNAL_MAX_TEMP)),
-        )
+        low, high = self._stove_range()
+        setpoint = min(max(self._onoff_setpoint, low), high)
         await self._async_write_setpoint(setpoint, dat0, now)
         decision = on_off_decision(
             self._target,

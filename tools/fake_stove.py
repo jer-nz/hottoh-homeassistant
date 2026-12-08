@@ -51,9 +51,11 @@ def frame(req_id: str, command: str, kind: str, params: str) -> bytes:
 class Stove:
     """State of the simulated stove."""
 
-    def __init__(self, speed: float) -> None:
+    def __init__(self, speed: float, fan_max: int = 5) -> None:
         self.lock = threading.Lock()
         self.speed = speed
+        # highest fan speed reported; AUTO (fan_max + 1) is accepted like on an Edilkamin board
+        self.fan_max = fan_max
         self.on = False
         self.state = 0
         self.state_since = time.monotonic()
@@ -125,8 +127,8 @@ class Stove:
                     -435, 0, 0, 0,
                     t(self.smoke), self.power_level, self.power_set, 1, 10,
                     0,
-                    self.fans[0], self.fans[0], 5,
-                    self.fans[1], self.fans[1], 5,
+                    self.fans[0], self.fans[0], self.fan_max,
+                    self.fans[1], self.fans[1], self.fan_max,
                     self.fans[2], self.fans[2], 0,
                 ]
                 # fmt: on
@@ -298,13 +300,19 @@ async def main() -> None:
     parser.add_argument("--port", type=int, default=5001)
     parser.add_argument("--control-port", type=int, default=5080)
     parser.add_argument("--speed", type=float, default=10, help="time factor")
+    parser.add_argument(
+        "--fan-max",
+        type=int,
+        default=5,
+        help="highest fan speed (Edilkamin: 4, AUTO = 5)",
+    )
     parser.add_argument("-v", "--verbose", action="store_true")
     args = parser.parse_args()
     logging.basicConfig(
         level=logging.DEBUG if args.verbose else logging.INFO,
         format="%(asctime)s %(levelname)s %(message)s",
     )
-    stove = Stove(args.speed)
+    stove = Stove(args.speed, args.fan_max)
     control_server(stove, args.control_port)
     busy = asyncio.Lock()
 

@@ -115,6 +115,7 @@ STOVE_STATES: Final[dict[int, str]] = {
     15: "end_pellet",
     16: "black_out",
     17: "anti_freeze",
+    58: "pressure_switch",
     60: "ignition_failed",
     61: "no_pellet",
     69: "cover_open",

@@ -132,8 +132,25 @@ class HottohClient:
             "dat2": "/api/dat/2",
             "alarms": "/api/alarms",
         }
+        # settings changed from the web interface; absent before hottoh_api 2.4.0
+        optional = {
+            "features": "/api/features",
+            "thermostat": "/api/thermostat",
+        }
         results = await asyncio.gather(*(self.get(p) for p in paths.values()))
-        return dict(zip(paths, results, strict=True))
+        extra = await asyncio.gather(
+            *(self._get_optional(p) for p in optional.values())
+        )
+        return dict(zip(paths, results, strict=True)) | dict(
+            zip(optional, extra, strict=True)
+        )
+
+    async def _get_optional(self, path: str) -> dict[str, Any]:
+        """A document that an older hottoh_api does not serve: empty then."""
+        try:
+            return await self.get(path)
+        except HottohRequestError:
+            return {}
 
     async def write(
         self, path: str, body: dict[str, Any], wait_s: float = WRITE_WAIT_S

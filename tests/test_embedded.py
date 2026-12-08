@@ -23,6 +23,7 @@ from custom_components.hottoh.embedded import (
     EmbeddedBridge,
     EmbeddedError,
     _install,
+    read_alarm_labels,
     read_features,
     read_thermostat,
     render_config,
@@ -60,7 +61,25 @@ def test_config_keeps_thermostat_limits(tmp_path: Path) -> None:
     assert "set_point_max = 24.5" in path.read_text()
     # without limits: an empty section, hottoh_api uses the stove range
     text = render_config("stove", 5001, 4000, None, tmp_path, DEFAULT_FEATURES)
-    assert text.endswith("[thermostat]\n")
+    assert "\n[thermostat]\n\n[alarm_labels]\n" in text
+
+
+def test_config_keeps_alarm_labels(tmp_path: Path) -> None:
+    """Alarm labels written by hand in config.ini survive the next start."""
+    path = tmp_path / "config.ini"
+    path.write_text(
+        render_config("stove", 5001, 4000, None, tmp_path, DEFAULT_FEATURES)
+        + "58 = Pressostat | Couvercle du réservoir # ou porte, 100 %\n"
+        + "door = ignored\n"
+    )
+    labels = read_alarm_labels(path)
+    assert labels == {"58": "Pressostat | Couvercle du réservoir # ou porte, 100 %"}
+    path.write_text(
+        render_config(
+            "stove", 5001, 4000, None, tmp_path, DEFAULT_FEATURES, None, labels
+        )
+    )
+    assert read_alarm_labels(path) == labels
 
 
 def test_config_web_on_network(tmp_path: Path) -> None:

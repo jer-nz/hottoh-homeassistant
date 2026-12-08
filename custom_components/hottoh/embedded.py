@@ -212,6 +212,25 @@ def read_thermostat(path: Path) -> dict[str, float]:
     return limits
 
 
+def read_alarm_labels(path: Path) -> dict[str, str]:
+    """Alarm labels of an existing config.ini (`code = label | advice`), kept as written."""
+    if not path.is_file():
+        return {}
+    parser = configparser.RawConfigParser()
+    try:
+        parser.read(path, encoding="utf-8")
+    except configparser.Error as err:
+        _LOGGER.warning("Ignoring the alarm labels of %s: %s", path, err)
+        return {}
+    if not parser.has_section("alarm_labels"):
+        return {}
+    return {
+        code: value
+        for code, value in parser.items("alarm_labels")
+        if code.strip().isdigit() and value.strip()
+    }
+
+
 def render_config(
     stove_host: str,
     stove_port: int,
@@ -220,12 +239,13 @@ def render_config(
     log_directory: Path,
     features: dict[str, bool],
     thermostat: dict[str, float] | None = None,
+    alarm_labels: dict[str, str] | None = None,
 ) -> str:
     """config.ini of an embedded hottoh_api."""
     lines = [
         "# Written by the HottoH integration of Home Assistant at each start: change the",
-        "# integration options instead. [features] and [thermostat] are kept (changed from",
-        "# the web interface).",
+        "# integration options instead. [features], [thermostat] (changed from the web",
+        "# interface) and [alarm_labels] are kept.",
         "[stove]",
         f"ip = {stove_host}",
         f"port = {stove_port}",
@@ -261,6 +281,11 @@ def render_config(
         f"{name} = {value:g}"
         for name, value in (thermostat or {}).items()
         if name in THERMOSTAT_KEYS
+    ]
+    lines += ["", "[alarm_labels]"]
+    lines += [
+        f"{code} = {' '.join(value.split())}"
+        for code, value in (alarm_labels or {}).items()
     ]
     return "\n".join(lines) + "\n"
 
@@ -329,6 +354,7 @@ class EmbeddedBridge:
                 self.log_directory,
                 read_features(path),
                 read_thermostat(path),
+                read_alarm_labels(path),
             ),
             encoding="utf-8",
         )

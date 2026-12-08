@@ -180,7 +180,8 @@ class HottohNotifier:
             if not self._initialized and not _recent(key[0]):
                 continue
             placeholders: dict[str, str | None] = {
-                "alarm": self._alarm_label(key[1]),
+                # a name given in [alarm_labels] of hottoh_api first
+                "alarm": event.get("label") or self._alarm_label(key[1]),
                 "code": str(key[1]),
                 "state": stove_state_name(key[1]),
                 "started_at": key[0],

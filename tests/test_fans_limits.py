@@ -4,9 +4,12 @@ from __future__ import annotations
 
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
-from pytest_homeassistant_custom_component.common import MockConfigEntry
+from pytest_homeassistant_custom_component.common import (
+    MockConfigEntry,
+    async_capture_events,
+)
 
-from custom_components.hottoh.const import DOMAIN
+from custom_components.hottoh.const import BUS_EVENT, DOMAIN
 
 from .conftest import FakeBridge
 
@@ -110,3 +113,22 @@ async def test_pressure_switch_alarm(
     await _setup(hass, config_entry)
     assert hass.states.get("sensor.poele_state").state == "pressure_switch"
     assert hass.states.get("binary_sensor.poele_alarm").state == "on"
+
+
+async def test_alarm_label_from_hottoh_api(
+    hass: HomeAssistant, bridge: FakeBridge, config_entry: MockConfigEntry
+) -> None:
+    """A name given in [alarm_labels] is used by the events and the last alarm sensor."""
+    await _setup(hass, config_entry)
+    events = async_capture_events(hass, BUS_EVENT)
+    bridge.set_alarm(62, "2026-12-08T07:32:44+01:00")
+    bridge.pages["alarms"]["current"]["label"] = "Sonde de fumées"
+    bridge.pages["alarms"]["events"][0]["label"] = "Sonde de fumées"
+    coordinator = config_entry.runtime_data.coordinator
+    await coordinator.async_refresh()
+    await hass.async_block_till_done()
+    alarm = [e for e in events if e.data["type"] == "alarm"]
+    assert alarm[-1].data["alarm"] == "Sonde de fumées"
+    assert alarm[-1].data["code"] == "62"
+    last = hass.states.get("sensor.poele_last_alarm")
+    assert last.attributes["label"] == "Sonde de fumées"

@@ -95,6 +95,11 @@ actions:
 | `sensor_unavailable` | `entity_id`, `minutes` |
 | `setpoint_changed` | `stove_setpoint`, `target`: set point changed on the stove, new target |
 
+Alarm codes 50 to 99 depend on the stove board: name yours in the `[alarm_labels]` section of the
+hottoh_api `config.ini` (`58 = Pressure switch | advice`; embedded mode:
+`<config>/hottoh/<entry>/config.ini`, kept across restarts). The name is then the `alarm` text of
+notifications and events, and the `label` attribute of *Last alarm*.
+
 All events carry `entry_id` and `device_id`.
 
 ## Actions

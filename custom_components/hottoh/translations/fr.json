@@ -213,6 +213,14 @@
         "name": "Température du programme chrono {program}"
       }
     },
+    "select": {
+      "fan_speed_select": {
+        "name": "Vitesse du ventilateur {fan}",
+        "state": {
+          "auto": "Auto"
+        }
+      }
+    },
     "sensor": {
       "room_temperature": {
         "name": "Température ambiante"
@@ -268,6 +276,7 @@
           "end_pellet": "Granulés épuisés",
           "black_out": "Coupure de courant",
           "anti_freeze": "Hors-gel",
+          "pressure_switch": "Pressostat",
           "ignition_failed": "Échec d'allumage",
           "no_pellet": "Plus de granulés",
           "cover_open": "Porte ouverte",
@@ -295,6 +304,7 @@
           "end_pellet": "Granulés épuisés",
           "black_out": "Coupure de courant",
           "anti_freeze": "Hors-gel",
+          "pressure_switch": "Pressostat",
           "ignition_failed": "Échec d'allumage",
           "no_pellet": "Plus de granulés",
           "cover_open": "Porte ouverte",
@@ -331,6 +341,9 @@
     },
     "embedded_failed": {
       "message": "Démarrage de hottoh_api impossible : {error}"
+    },
+    "invalid_option": {
+      "message": "L’option {option} n’est pas disponible."
     }
   },
   "services": {

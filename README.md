@@ -24,7 +24,7 @@ Then *Settings > Devices & services > Add integration > HottoH*, and choose wher
 - **In Home Assistant**: enter the address of the stove (port 5001; give it a fixed address in
   your router). The integration downloads hottoh_api from GitHub, checks its SHA-256 and runs it
   with Home Assistant. 64-bit Linux only (amd64, arm64). Its files are in `<config>/hottoh/`.
-- **On another computer**: enter the address of a hottoh_api **2.3.0 or later** that you run
+- **On another computer**: enter the address of a hottoh_api **2.3.0 or later** (2.4.0 for set point limits, AUTO fan mode and alarm labels) that you run
   yourself (HTTP port 3000 by default).
 
 The Wi-Fi module accepts **a single client**: one hottoh_api per stove, and AppFire in cloud mode
@@ -51,11 +51,22 @@ around 30 °C may be needed for 20 °C in the room. The thermostat chooses what 
 | External sensor, **on/off** | Home Assistant turns the stove on below `target - 1 °C` and off above `target + 1 °C`, at least 60 min on and 30 min off. The stove set point stays at 30 °C. |
 | External sensor, **compensated** | The stove stays on; its set point is `target + (stove probe - sensor)`, updated at most every 5 min. |
 
-Values in *Configure*. With an external sensor, the chrono mode of the stove is turned off, nothing
+Values in *Configure*. The targets stay within the **set point limits** of hottoh_api 2.4 (Module tab
+of its interface, `[thermostat]` section): for example 15 to 25 °C instead of the 5 to 55 °C many
+stoves allow. In on/off mode, the stove set point is then the highest limit if it is below 30 °C.
+With an external sensor, the chrono mode of the stove is turned off, nothing
 is sent while the stove stops or is in alarm, and the regulation pauses while the sensor is
 unavailable. A set point typed on the stove becomes the new target (in on/off mode, the stove then
 shows 30 °C again). After an alarm, the stove is not turned on again by itself (attribute
 `alarm_hold`). The "external probe / dry contact" input of some stove boards is not used.
+
+## Fans
+
+A fan the stove lets set has a number entity (raw value, 0 to its maximum) and a list *Fan N speed*.
+Some stoves have an **AUTO** mode after the highest speed, such as Edilkamin boards (speeds 1 to 5
+on the remote, values 0 to 4, AUTO = 5). Enable it in the Module tab of the hottoh_api interface
+(features `fan_auto` and `fan_speed_from_one`, experimental): the list then offers `1` to `5` and
+`auto`, as on the remote.
 
 ## Notifications and events
 
@@ -84,6 +95,11 @@ actions:
 | `sensor_unavailable` | `entity_id`, `minutes` |
 | `setpoint_changed` | `stove_setpoint`, `target`: set point changed on the stove, new target |
 
+Alarm codes 50 to 99 depend on the stove board: name yours in the `[alarm_labels]` section of the
+hottoh_api `config.ini` (`58 = Pressure switch | advice`; embedded mode:
+`<config>/hottoh/<entry>/config.ini`, kept across restarts). The name is then the `alarm` text of
+notifications and events, and the `label` attribute of *Last alarm*.
+
 All events carry `entry_id` and `device_id`.
 
 ## Actions
@@ -95,7 +111,7 @@ it (`response_variable`); a refused write raises an error.
 |---|---|
 | `hottoh.set_power_level` | `level` |
 | `hottoh.set_eco_mode`, `hottoh.set_chrono_mode` | `enabled` |
-| `hottoh.set_fan_speed` | `fan` (1-3), `speed` |
+| `hottoh.set_fan_speed` | `fan` (1-3), `speed`: raw value, from 0 (AUTO: the maximum + 1, see below) |
 | `hottoh.set_ambiance_temperature` | `ambiance` (1-2), `temperature`: the stove set point itself |
 | `hottoh.set_chrono_temperature` | `program` (1-3), `temperature` |
 | `hottoh.set_schedule` | `days`: see below |

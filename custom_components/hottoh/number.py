@@ -46,10 +46,25 @@ def _fan(fan: int) -> HottohNumberDescription:
         mode=NumberMode.SLIDER,
         value_fn=lambda d: d.dat0.get(f"index_fan_{fan}_set"),
         min_fn=lambda _: 0,
-        max_fn=lambda d: d.dat0.get(f"index_fan_{fan}_set_max", 0),
+        # one more with the fan_auto feature: the AUTO mode of the stove
+        max_fn=lambda d: d.fan_max(fan),
         set_fn=lambda c, v: c.set_fan_speed(fan, int(v)),
         # a fan without maximum cannot be set on this stove
         exists_fn=lambda d: int(d.dat0.get(f"index_fan_{fan}_set_max", 0)) > 0,
+    )
+
+
+def _program_range(data: HottohData, field: str) -> tuple[float, float]:
+    return data.set_point_range(
+        float(data.dat1.get(f"{field}_min", 5)),
+        float(data.dat1.get(f"{field}_max", 35)),
+    )
+
+
+def _ambiance_2_range(data: HottohData) -> tuple[float, float]:
+    return data.set_point_range(
+        float(data.dat0.get("index_ambient_t2_set_min", 5)),
+        float(data.dat0.get("index_ambient_t2_set_max", 35)),
     )
 
 
@@ -66,8 +81,8 @@ def _program(program: int) -> HottohNumberDescription:
         entity_category=EntityCategory.CONFIG,
         entity_registry_enabled_default=False,
         value_fn=lambda d: d.dat1.get(field),
-        min_fn=lambda d: d.dat1.get(f"{field}_min", 5),
-        max_fn=lambda d: d.dat1.get(f"{field}_max", 35),
+        min_fn=lambda d: _program_range(d, field)[0],
+        max_fn=lambda d: _program_range(d, field)[1],
         set_fn=lambda c, v: c.set_chrono_temperature(program, v),
     )
 
@@ -91,8 +106,8 @@ NUMBERS: tuple[HottohNumberDescription, ...] = (
         native_step=0.1,
         mode=NumberMode.BOX,
         value_fn=lambda d: d.dat0.get("index_ambient_t2_set"),
-        min_fn=lambda d: d.dat0.get("index_ambient_t2_set_min", 5),
-        max_fn=lambda d: d.dat0.get("index_ambient_t2_set_max", 35),
+        min_fn=lambda d: _ambiance_2_range(d)[0],
+        max_fn=lambda d: _ambiance_2_range(d)[1],
         set_fn=lambda c, v: c.set_ambiance_temperature(2, v),
         exists_fn=lambda d: bool(d.dat0.get("temp_room2_enabled")),
     ),

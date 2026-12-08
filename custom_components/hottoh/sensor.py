@@ -77,6 +77,8 @@ def _last_alarm_attrs(data: HottohData) -> dict[str, Any]:
     last = events[0]
     return {
         "code": last.get("state_raw"),
+        # name given in [alarm_labels] of hottoh_api, None otherwise
+        "label": last.get("label"),
         "started_at": last.get("started_at"),
         "ended_at": last.get("ended_at"),
         "active": last.get("ended_at") is None,

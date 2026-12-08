@@ -16,6 +16,9 @@
       "fan_setpoint": { "default": "mdi:fan" },
       "program_temperature": { "default": "mdi:calendar-clock" }
     },
+    "select": {
+      "fan_speed_select": { "default": "mdi:fan", "state": { "auto": "mdi:fan-auto" } }
+    },
     "switch": {
       "eco_mode": { "default": "mdi:leaf" },
       "chrono_mode": { "default": "mdi:calendar-clock" }

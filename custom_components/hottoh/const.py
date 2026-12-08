@@ -30,10 +30,10 @@ HOTTOH_API_URL: Final = "https://github.com/jer-nz/hottoh_api"
 
 # Release of hottoh_api run in embedded mode, and SHA-256 of its archives
 # (https://github.com/jer-nz/hottoh_api/releases)
-HOTTOH_API_VERSION: Final = "2.3.2"
+HOTTOH_API_VERSION: Final = "2.4.0"
 HOTTOH_API_SHA256: Final[dict[str, str]] = {
-    "amd64": "768f7a3ab9a5f8cf14d174b35ade024397c2b65529805969cb2d8d2564a75468",
-    "arm64": "449ff5656ca282011432ccc19d50a14a4384f13531e2b7fc0f070fd6d17fa867",
+    "amd64": "1b9dcf2801da8e82b89bbc4916f175e4fb209a7f4d8aea550f98769a46ede54c",
+    "arm64": "c31d5969a4acf78c76bd744806116617361eb1791408f1a4175fcfb6c5f81320",
 }
 
 # Options: thermostat
@@ -115,6 +115,7 @@ STOVE_STATES: Final[dict[int, str]] = {
     15: "end_pellet",
     16: "black_out",
     17: "anti_freeze",
+    58: "pressure_switch",
     60: "ignition_failed",
     61: "no_pellet",
     69: "cover_open",

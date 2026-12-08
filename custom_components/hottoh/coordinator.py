@@ -36,6 +36,29 @@ class HottohData:
     dat1: dict[str, Any]
     dat2: dict[str, Any]
     alarms: dict[str, Any] = field(default_factory=dict)
+    features: dict[str, Any] = field(default_factory=dict)
+    thermostat: dict[str, Any] = field(default_factory=dict)
+
+    def set_point_range(
+        self, stove_min: float, stove_max: float
+    ) -> tuple[float, float]:
+        """Range of a set point: the stove range narrowed by the `[thermostat]` limits of
+        hottoh_api, as it checks the writes (the stove range when they do not overlap)."""
+        low = self.thermostat.get("set_point_min")
+        high = self.thermostat.get("set_point_max")
+        minimum = stove_min if low is None else max(float(low), stove_min)
+        maximum = stove_max if high is None else min(float(high), stove_max)
+        if minimum <= maximum:
+            return minimum, maximum
+        return stove_min, stove_max
+
+    def fan_max(self, fan: int) -> int:
+        """Highest value of a fan: the stove maximum, one more (AUTO) with `fan_auto`
+        (0: the fan cannot be set)."""
+        maximum = int(self.dat0.get(f"index_fan_{fan}_set_max") or 0)
+        if maximum > 0 and self.features.get("fan_auto"):
+            return maximum + 1
+        return maximum
 
     @property
     def connected(self) -> bool:

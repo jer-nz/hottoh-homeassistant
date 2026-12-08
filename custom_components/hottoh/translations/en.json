@@ -213,6 +213,14 @@
         "name": "Chrono program {program} temperature"
       }
     },
+    "select": {
+      "fan_speed_select": {
+        "name": "Fan {fan} speed",
+        "state": {
+          "auto": "Auto"
+        }
+      }
+    },
     "sensor": {
       "room_temperature": {
         "name": "Room temperature"
@@ -268,6 +276,7 @@
           "end_pellet": "Out of pellets",
           "black_out": "Power cut",
           "anti_freeze": "Anti-freeze",
+          "pressure_switch": "Pressure switch",
           "ignition_failed": "Ignition failed",
           "no_pellet": "No pellets",
           "cover_open": "Door open",
@@ -295,6 +304,7 @@
           "end_pellet": "Out of pellets",
           "black_out": "Power cut",
           "anti_freeze": "Anti-freeze",
+          "pressure_switch": "Pressure switch",
           "ignition_failed": "Ignition failed",
           "no_pellet": "No pellets",
           "cover_open": "Door open",
@@ -331,6 +341,9 @@
     },
     "embedded_failed": {
       "message": "Cannot start hottoh_api: {error}"
+    },
+    "invalid_option": {
+      "message": "The option {option} is not available."
     }
   },
   "services": {

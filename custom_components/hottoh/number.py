@@ -13,7 +13,8 @@ from homeassistant.components.number import (
     NumberMode,
 )
 from homeassistant.const import EntityCategory, UnitOfTemperature
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, callback
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from .api import HottohClient, WriteResult
@@ -35,6 +36,8 @@ class HottohNumberDescription(NumberEntityDescription):
     max_fn: Callable[[HottohData], float]
     set_fn: Callable[[HottohClient, float], Awaitable[WriteResult]]
     exists_fn: Callable[[HottohData], bool] = lambda _: True
+    # hidden by the integration while true (still usable by automations)
+    hidden_fn: Callable[[HottohData], bool] | None = None
 
 
 def _fan(fan: int) -> HottohNumberDescription:
@@ -51,6 +54,15 @@ def _fan(fan: int) -> HottohNumberDescription:
         set_fn=lambda c, v: c.set_fan_speed(fan, int(v)),
         # a fan without maximum cannot be set on this stove
         exists_fn=lambda d: int(d.dat0.get(f"index_fan_{fan}_set_max", 0)) > 0,
+        # raw protocol values: hidden when the fan speed list shows other ones
+        hidden_fn=_fan_list_differs,
+    )
+
+
+def _fan_list_differs(data: HottohData) -> bool:
+    """True when the fan speed list shows AUTO or speeds from 1, unlike the raw value."""
+    return bool(
+        data.features.get("fan_auto") or data.features.get("fan_speed_from_one")
     )
 
 
@@ -142,6 +154,35 @@ class HottohNumber(HottohEntity, NumberEntity):
     ) -> None:
         super().__init__(coordinator, description.key)
         self.entity_description = description
+
+    async def async_added_to_hass(self) -> None:
+        """Hides or shows the setting as soon as it is added."""
+        await super().async_added_to_hass()
+        self._sync_hidden()
+
+    @callback
+    def _handle_coordinator_update(self) -> None:
+        self._sync_hidden()
+        super()._handle_coordinator_update()
+
+    @callback
+    def _sync_hidden(self) -> None:
+        """Follows hidden_fn, without touching an entity hidden by the user."""
+        hidden_fn = self.entity_description.hidden_fn
+        if hidden_fn is None or self.registry_entry is None:
+            return
+        current = self.registry_entry.hidden_by
+        if current not in (None, er.RegistryEntryHider.INTEGRATION):
+            return
+        wanted = (
+            er.RegistryEntryHider.INTEGRATION
+            if hidden_fn(self.coordinator.data)
+            else None
+        )
+        if wanted != current:
+            er.async_get(self.hass).async_update_entity(
+                self.entity_id, hidden_by=wanted
+            )
 
     @property
     def native_value(self) -> float | None:

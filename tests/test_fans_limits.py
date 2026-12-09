@@ -132,3 +132,46 @@ async def test_alarm_label_from_hottoh_api(
     assert alarm[-1].data["code"] == "62"
     last = hass.states.get("sensor.poele_last_alarm")
     assert last.attributes["label"] == "Sonde de fumées"
+
+
+async def test_raw_fan_slider_hidden(
+    hass: HomeAssistant, bridge: FakeBridge, config_entry: MockConfigEntry
+) -> None:
+    """With fan_auto or fan_speed_from_one, the raw slider is hidden but still works."""
+    _edilkamin(bridge, 2)
+    await _setup(hass, config_entry)
+    registry = er.async_get(hass)
+    assert registry.async_get("number.poele_fan_1").hidden_by is None
+
+    coordinator = config_entry.runtime_data.coordinator
+    bridge.pages["features"] = {**bridge.pages["features"], "fan_auto": True}
+    await coordinator.async_refresh()
+    await hass.async_block_till_done()
+    assert (
+        registry.async_get("number.poele_fan_1").hidden_by
+        is er.RegistryEntryHider.INTEGRATION
+    )
+    # hidden, not disabled: automations keep using it
+    await hass.services.async_call(
+        "number",
+        "set_value",
+        {"entity_id": "number.poele_fan_1", "value": 3},
+        blocking=True,
+    )
+    assert bridge.writes[-1] == ("dat/set_fan_speed", {"fan": 1, "value": 3})
+
+    # features off again: shown again
+    bridge.pages["features"] = {**bridge.pages["features"], "fan_auto": False}
+    await coordinator.async_refresh()
+    await hass.async_block_till_done()
+    assert registry.async_get("number.poele_fan_1").hidden_by is None
+
+    # hidden by the user: left alone
+    registry.async_update_entity(
+        "number.poele_fan_1", hidden_by=er.RegistryEntryHider.USER
+    )
+    await coordinator.async_refresh()
+    await hass.async_block_till_done()
+    assert (
+        registry.async_get("number.poele_fan_1").hidden_by is er.RegistryEntryHider.USER
+    )

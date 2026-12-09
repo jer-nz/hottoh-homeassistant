@@ -66,7 +66,9 @@ A fan the stove lets set has a number entity (raw value, 0 to its maximum) and a
 Some stoves have an **AUTO** mode after the highest speed, such as Edilkamin boards (speeds 1 to 5
 on the remote, values 0 to 4, AUTO = 5). Enable it in the Module tab of the hottoh_api interface
 (features `fan_auto` and `fan_speed_from_one`, experimental): the list then offers `1` to `5` and
-`auto`, as on the remote.
+`auto`, as on the remote. While one of these features is on, the number entity, which keeps the raw
+values, is hidden from the dashboards; it stays enabled for automations (unhide it in its settings
+to show it again).
 
 ## Notifications and events
 
